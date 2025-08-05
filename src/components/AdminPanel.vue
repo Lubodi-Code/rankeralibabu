@@ -38,7 +38,7 @@ export default {
       characters: [],
       editingCharacter: null,
       isAdmin: false,
-      adminUserId: 'hPuarCBgSdhxdDR6gG5vwITykqB3', // Your specified admin ID
+      adminUserId: import.meta.env.VITE_ADMIN_UID, // Your specified admin ID
     };
   },
   async created() {

@@ -146,12 +146,12 @@ export default {
   computed: {
     sortedCharacters() {
       return [...this.characters].sort((a, b) => {
-        if (a.averageRating === b.averageRating) {
-          return b.ratingCount - a.ratingCount;
+        const ratingA = a.averageRating || 0;
+        const ratingB = b.averageRating || 0;
+        if (ratingA === ratingB) {
+          return (b.ratingCount || 0) - (a.ratingCount || 0);
         }
-        if (a.averageRating === 0 || a.averageRating === undefined) return 1;
-        if (b.averageRating === 0 || b.averageRating === undefined) return -1;
-        return b.averageRating - a.averageRating;
+        return ratingB - ratingA;
       });
     },
   },

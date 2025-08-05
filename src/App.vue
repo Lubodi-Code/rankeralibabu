@@ -34,7 +34,7 @@ import SignUp from './components/SignUp.vue';
 const user = ref(null);
 const isAdminUser = ref(false);
 const showLogin = ref(true);
-const ADMIN_UID = 'hPuarCBgSdhxdDR6gG5vwITykqB3'; // This should match the adminUserId in server/routes/characters.js
+const ADMIN_UID = import.meta.env.VITE_ADMIN_UID; // This should match the adminUserId in server/routes/characters.js
 
 onMounted(() => {
   onAuthStateChanged(auth, (currentUser) => {

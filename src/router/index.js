@@ -48,7 +48,7 @@ router.beforeEach((to, from, next) => {
 
   if (requiresAuth && !currentUser) {
     next('/'); // Redirect to login if not authenticated
-  } else if (requiresAdmin && currentUser && currentUser.uid !== 'hPuarCBgSdhxdDR6gG5vwITykqB3') {
+  } else if (requiresAdmin && currentUser && currentUser.uid !== import.meta.env.VITE_ADMIN_UID) {
     // Replace with your actual admin UID
     next('/rank'); // Redirect to ranking if not admin
   } else {
