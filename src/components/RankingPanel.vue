@@ -128,12 +128,8 @@
 </template>
 
 <script>
-import { db } from '@/firebase';
-import { collection, doc, updateDoc, onSnapshot, query, orderBy } from 'firebase/firestore';
-
-
-
-
+import { db, auth } from '@/firebase';
+import { collection, doc, updateDoc, onSnapshot, query } from 'firebase/firestore';
 
 export default {
   name: 'PunkRankingPanel',
@@ -141,17 +137,21 @@ export default {
     return {
       characters: [],
       userRatings: {}, // Stores user's selected rating for each character
+      sortOrder: 'top', // Default sort order
     };
   },
   computed: {
     sortedCharacters() {
       return [...this.characters].sort((a, b) => {
-        const ratingA = a.averageRating || 0;
-        const ratingB = b.averageRating || 0;
-        if (ratingA === ratingB) {
-          return (b.ratingCount || 0) - (a.ratingCount || 0);
+        switch (this.sortOrder) {
+          case 'highest-rated':
+            return (b.averageRating || 0) - (a.averageRating || 0);
+          case 'most-voted':
+            return (b.ratingCount || 0) - (a.ratingCount || 0);
+          case 'top':
+          default:
+            return this.calculateWeightedRank(b) - this.calculateWeightedRank(a);
         }
-        return ratingB - ratingA;
       });
     },
   },
@@ -160,7 +160,7 @@ export default {
   },
   methods: {
     fetchCharactersRealtime() {
-      const q = query(collection(db, 'characters'), orderBy('averageRating', 'desc'));
+      const q = query(collection(db, 'characters'));
       onSnapshot(q, (snapshot) => {
         this.characters = snapshot.docs.map(doc => ({
           id: doc.id,
@@ -177,14 +177,20 @@ export default {
       const rating = this.userRatings[characterId];
       if (!rating) return;
 
+      const user = auth.currentUser;
+      if (!user) {
+        alert('You must be logged in to vote.');
+        return;
+      }
+
       const characterRef = doc(db, 'characters', characterId);
       const character = this.characters.find(c => c.id === characterId);
 
       if (character) {
-        const existingRatings = Array.isArray(character.ratings) ? character.ratings : [];
-        const newRatings = [...existingRatings, parseInt(rating)];
-        const newRatingCount = newRatings.length;
-        const newAverageRating = newRatings.reduce((sum, r) => sum + r, 0) / newRatingCount;
+        const newRatings = { ...character.ratings, [user.uid]: rating };
+        const ratingValues = Object.values(newRatings);
+        const newRatingCount = ratingValues.length;
+        const newAverageRating = ratingValues.reduce((sum, r) => sum + r, 0) / newRatingCount;
 
         try {
           await updateDoc(characterRef, {
@@ -193,10 +199,7 @@ export default {
             ratingCount: newRatingCount,
           });
           
-          // Clear user selection after successful rating
           delete this.userRatings[characterId];
-          
-          // Show success feedback
           this.showSuccessMessage();
         } catch (error) {
           console.error('Error updating rating:', error);
@@ -205,10 +208,18 @@ export default {
       }
     },
 
+    calculateWeightedRank(character) {
+      const C = 3.5; // Overall average rating for all characters (assumed)
+      const m = 10; // Minimum votes to be listed (a prior)
+      const R = character.averageRating || 0;
+      const v = character.ratingCount || 0;
+
+      return (v / (v + m)) * R + (m / (v + m)) * C;
+    },
+
     showSuccessMessage() {
-      // Simple success feedback - you can enhance this
       const message = document.createElement('div');
-      message.textContent = ' VOTO ENVIADO! ';
+      message.textContent = ' VOTE ENVIADO! ';
       message.className = 'success-message';
       document.body.appendChild(message);
       

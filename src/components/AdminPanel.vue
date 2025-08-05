@@ -76,7 +76,7 @@ export default {
         await addDoc(collection(db, 'characters'), {
           name: this.characterName,
           imageUrl: imageUrl,
-          ratings: [], // Array to store individual ratings
+          ratings: {}, // Map to store user ratings { [userId]: rating }
           averageRating: 0,
           ratingCount: 0,
         });
